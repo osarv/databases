@@ -1,5 +1,5 @@
 Departments(_name_, abbreviation)
-    unique abbreviation
+    UNIQUE abbreviation
 
 Programs(_name_, abbreviation)
 
@@ -8,7 +8,7 @@ HostsProgram(_program_, _department_)
     department -> Departments.name
 
 Students(_idnr_, name, login, program)
-    unique login
+    UNIQUE login
     program -> Programs.name
 
 RegisteredCourses(_student_, _course_)
@@ -38,6 +38,7 @@ LimitedCourses(_code_, cap)
 WaitingStudents(_student_, _course_, position)
     student -> Students.idnr
     course -> LimitedCourses.code
+    UNIQUE (course, position)
 
 Branches(_name_, _program_, )
     program -> Programs.name
