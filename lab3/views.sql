@@ -55,9 +55,9 @@ $$ LANGUAGE plpgsql;
 
 CREATE FUNCTION TryUnregister() RETURNS Trigger AS $$
 DECLARE
-    removePosition INT;
-    removeStudent TEXT;
-    removeCourse CHAR(6);
+    savedPosition INT;
+    savedStudent TEXT;
+    savedCourse CHAR(6);
 BEGIN
     IF NOT EXISTS (
         SELECT FROM Registered WHERE course = OLD.course AND student = OLD.student
@@ -65,20 +65,22 @@ BEGIN
         SELECT FROM WaitingList WHERE course = OLD.course AND student = OLD.student
     ) THEN RAISE EXCEPTION 'noting to unregister'; END IF;
 
-    DELETE FROM Registered WHERE course = OLD.course AND student = OLD.student;
-
-    SELECT position INTO removePosition FROM WaitingList where course = OLD.course AND student = OLD.student;
-    IF removePosition IS NOT NULL THEN
-        UPDATE WaitingList SET position = position -1 WHERE position > removePosition;
+    SELECT position INTO savedPosition FROM WaitingList where course = OLD.course AND student = OLD.student;
+    IF savedPosition IS NOT NULL THEN
+        --remove from waiting list
         DELETE FROM WaitingList WHERE course = OLD.course AND student = OLD.student;
+        UPDATE WaitingList SET position = position -1 WHERE course = savedCourse;
     ELSE
-        SELECT student, course, position INTO removeStudent, removeCourse, removePosition
+        --remove from registered
+        DELETE FROM Registered WHERE course = OLD.course AND student = OLD.student;
+        SELECT student, course, position INTO savedStudent, savedCourse, savedPosition
         FROM WaitingList where course = OLD.course AND position = 1;
-        IF removeStudent IS NOT NULL AND (SELECT capacity FROM LimitedCourses WHERE code = OLD.course) >
+        IF savedStudent IS NOT NULL AND (SELECT capacity FROM LimitedCourses WHERE code = OLD.course) >
         (SELECT Count(*) FROM Registered WHERE course = OLD.course) THEN
-            INSERT INTO Registered VALUES (OLD.student, OLD.course);
-            UPDATE WaitingList SET position = position -1 WHERE position > removePosition;
-            DELETE FROM WaitingList WHERE course = removeCourse AND student = removeStudent;
+        --if waiting list has students waiting and the course has capacity for a new student to register
+            INSERT INTO Registered VALUES (savedStudent, savedCourse);
+            DELETE FROM WaitingList WHERE course = savedCourse AND student = savedStudent;
+            UPDATE WaitingList SET position = position -1 WHERE course = savedCourse;
         END IF;
 
     END IF;
@@ -87,8 +89,39 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+CREATE FUNCTION TryMakeMandatory() RETURNS Trigger AS $$ BEGIN
+    IF EXISTS SELECT FROM RecommendedBranch WHERE course = NEW.course THEN
+        RAISE EXCEPTION 'course can not be both recommended and mandatory';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION TryMakeRecommended() RETURNS Trigger AS $$ BEGIN
+    IF EXISTS
+        (SELECT course FROM MandatoryBranch WHERE course = NEW.course
+            UNION
+        SELECT course FROM MandatoryProgram WHERE course = NEW.course)
+    THEN
+        RAISE EXCEPTION 'course can not be both recommended and mandatory';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+
+
 CREATE TRIGGER OnTryRegister INSTEAD OF INSERT ON Registrations FOR EACH ROW EXECUTE PROCEDURE TryRegister();
 CREATE TRIGGER OnTryUnregister INSTEAD OF DELETE ON Registrations FOR EACH ROW EXECUTE PROCEDURE TryUnregister();
+
+CREATE TRIGGER OnTryMakeRecommendedOrMandatory
+BEFORE INSERT OR UPDATE ON RecommendedBranch EXECUTE PROCEDURE TryMakeRecommended();
+
+CREATE TRIGGER OnTryMakeRecommendedOrMandatory
+BEFORE INSERT OR UPDATE ON MandatoryBranch EXECUTE PROCEDURE TryMakeMandatory();
+
+CREATE TRIGGER OnTryMakeRecommendedOrMandatory
+BEFORE INSERT OR UPDATE ON MandatoryProgram EXECUTE PROCEDURE TryMakeMandatory();
 
 CREATE VIEW UnreadMandatory AS
 SELECT idnr AS student, course

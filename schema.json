@@ -1,0 +1,19 @@
+{
+    "value": 0,
+    "left": {
+        "value": 1,
+        "left": {"value": 3},
+        "right": {"value": 4}
+    },
+    "right": {"value": 2}
+}
+
+
+{
+    "type": "object",
+    "properties": {
+        "value": {"type": "integer"},
+        "left": {"$ref", "#"},
+        "right": {"$ref", "#"}
+    }
+}

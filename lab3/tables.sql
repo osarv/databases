@@ -1,6 +1,6 @@
 CREATE TABLE Programs ( 
     name TEXT NOT NULL PRIMARY KEY,
-    abbreviation TEXT NOT NULL UNIQUE
+    abbreviation TEXT NOT NULL
 );
 
 CREATE TABLE Departments (
@@ -71,7 +71,8 @@ CREATE TABLE WaitingList (
     student TEXT NOT NULL REFERENCES students(idnr),
     course TEXT NOT NULL REFERENCES limitedcourses(code),
     position INT NOT NULL,
-    PRIMARY KEY (student, course)
+    PRIMARY KEY (student, course),
+    UNIQUE (course, position)
 );
 
 CREATE TABLE Branches (
