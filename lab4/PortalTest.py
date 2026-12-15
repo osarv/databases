@@ -66,10 +66,7 @@ if __name__ == "__main__":
     
     print("Test 8:")
     print(conn.unregister("1111111111", "CCC222"))
-    printTable("Registrations")
     cur.execute("INSERT INTO Registered VALUES(%s, %s);", ("1111111111", "CCC222"))
-    #print(conn.register("1111111111", "CCC222"))
-
     printTable("Registrations")
     print(conn.unregister("1111111111", "CCC222"))
     printTable("Registrations")
@@ -77,7 +74,7 @@ if __name__ == "__main__":
     
     print("Test 9:")
     printTable("Registered")
-    print(conn.unregister("2222222222", "CCC111' OR 'x' = 'x"))
+    print(conn.unregister("2222222222", "' OR 'x' = 'x"))
     printTable("Registered")
     pause()
     
