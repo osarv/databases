@@ -55,7 +55,11 @@ AND Basicinformation.branch = recommendedbranch.branch;
 
 CREATE VIEW RecommendedCourses AS
 SELECT Passedcourses.student, Passedcourses.course, SUM(credits) AS credits 
-FROM recommendedcourseshelper JOIN Passedcourses ON recommendedcourseshelper.student = Passedcourses.student AND recommendedcourseshelper.course = Passedcourses.course GROUP BY Passedcourses.student, Passedcourses.course;
+FROM recommendedcourseshelper 
+JOIN Passedcourses 
+ON recommendedcourseshelper.student = Passedcourses.student 
+AND recommendedcourseshelper.course = Passedcourses.course 
+GROUP BY Passedcourses.student, Passedcourses.course;
 
 CREATE VIEW PathToGraduation AS
 SELECT

@@ -13,15 +13,16 @@ def printTable(tableName):
         print(row)
 
 if __name__ == "__main__":        
-    conn = PortalConnection.PortalConnection()
 
-    cur = psycopg2.connect(
+    raw = psycopg2.connect(
         host="localhost",
         user="oscar",
-        password="oscar").cursor()
+        password="oscar")
 
-    conn.autocommit = True
-    
+    raw.autocommit = True
+    cur = raw.cursor()
+    conn = PortalConnection.PortalConnection()
+
     # Write your tests here. Add/remove calls to pause() as desired. 
     
     print("Test 1:")
