@@ -46,6 +46,7 @@ BEGIN
         IF EXISTS (SELECT FROM WaitingList WHERE course = OLD.course) AND
             (SELECT capacity FROM LimitedCourses WHERE code = OLD.course) >
             (SELECT Count(*) FROM Registered WHERE course = OLD.course) THEN
+
         --if waiting list has students waiting and the course has capacity for a new student to register
             INSERT INTO Registered VALUES (savedStudent, savedCourse);
             DELETE FROM WaitingList WHERE course = savedCourse AND student = savedStudent;
