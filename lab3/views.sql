@@ -12,10 +12,10 @@ SELECT student, course, courses.name AS courseName, grade, credits
 
 CREATE VIEW Registrations AS
 SELECT student, course, 'registered' AS status
-    FROM students JOIN registered
+    FROM students JOIN Registered
         ON idnr = student
 UNION SELECT student, course, 'waiting' AS status
-    FROM students JOIN waitingList
+    FROM students JOIN WaitingList
         ON idnr = student
     ORDER BY status, course, student;
 

@@ -17,7 +17,6 @@ BEGIN
 
     IF EXISTS (SELECT 1 FROM WaitingList WHERE course = NEW.course AND student = NEW.student) THEN
         RAISE EXCEPTION 'already on the waiting list'; END IF;
-
     IF (SELECT capacity FROM LimitedCourses WHERE code = NEW.course) >
     (SELECT Count(*) FROM Registered WHERE course = NEW.course) THEN
         INSERT INTO Registered VALUES (NEW.student, NEW.course);
@@ -34,24 +33,19 @@ DECLARE
     savedStudent TEXT;
     savedCourse CHAR(6);
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM Registered WHERE course = OLD.course AND student = OLD.student
-            UNION
-        SELECT 1 FROM WaitingList WHERE course = OLD.course AND student = OLD.student
-    ) THEN RAISE EXCEPTION 'noting to unregister'; END IF;
-
     SELECT position INTO savedPosition FROM WaitingList where course = OLD.course AND student = OLD.student;
-    IF savedPosition IS NOT NULL THEN
+    IF OLD.status = 'waiting' THEN
         --remove from waiting list
         DELETE FROM WaitingList WHERE course = OLD.course AND student = OLD.student;
-        UPDATE WaitingList SET position = position -1 WHERE course = savedCourse;
+        UPDATE WaitingList SET position = position -1 WHERE course = OLD.course AND position > savedPosition;
     ELSE
         --remove from registered
         DELETE FROM Registered WHERE course = OLD.course AND student = OLD.student;
         SELECT student, course, position INTO savedStudent, savedCourse, savedPosition
         FROM WaitingList where course = OLD.course AND position = 1;
-        IF savedStudent IS NOT NULL AND (SELECT capacity FROM LimitedCourses WHERE code = OLD.course) >
-        (SELECT Count(*) FROM Registered WHERE course = OLD.course) THEN
+        IF EXISTS (SELECT FROM WaitingList WHERE course = OLD.course) AND
+            (SELECT capacity FROM LimitedCourses WHERE code = OLD.course) >
+            (SELECT Count(*) FROM Registered WHERE course = OLD.course) THEN
         --if waiting list has students waiting and the course has capacity for a new student to register
             INSERT INTO Registered VALUES (savedStudent, savedCourse);
             DELETE FROM WaitingList WHERE course = savedCourse AND student = savedStudent;

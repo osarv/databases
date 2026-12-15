@@ -24,3 +24,5 @@ SET client_min_messages TO NOTICE; -- More talk
 
 \ir JSON_view.sql
 \ir JSON_view_test.sql
+
+\conninfo

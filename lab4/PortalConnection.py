@@ -4,8 +4,8 @@ class PortalConnection:
     def __init__(self):
         self.conn = psycopg2.connect(
             host="localhost",
-            user="postgres",
-            password="postgres")
+            user="oscar",
+            password="oscar")
         self.conn.autocommit = True
 
     def getInfo(self,student):
@@ -25,16 +25,21 @@ class PortalConnection:
 
     def register(self, student, courseCode):
         try:
-            #Your code goes here! Remove this comment and the line below it.
-            return """{"success":false, "error":"Registration not implemented"}"""
+            with self.conn.cursor() as cur:
+                cur.execute("INSERT INTO Registrations VALUES(%s, %s);", (student, courseCode))
+            return '{"success": true}'
         except psycopg2.Error as e:
             message = getError(e)
-            return '{"success":false, "error": "'+message+'"}'
+            return '{"success": false, "error": "'+message+'"}'
 
     def unregister(self, student, courseCode):
         try:
-            #Your code goes here! Remove this comment and the line below it.
-            return """{"success":false, "error":"Unregistration not implemented"}"""
+            with self.conn.cursor() as cur:
+                cur.execute("DELETE FROM Registrations WHERE student='%s' AND course='%s';" % (student, courseCode))
+                if cur.rowcount >= 1:
+                    return '{"success": true}'
+                else:
+                    return '{"success":false, "error": "You are not registered for this course"}'
         except psycopg2.Error as e:
             message = getError(e)
             return '{"success":false, "error": "'+message+'"}'
